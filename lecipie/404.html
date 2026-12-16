@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 Not Found - Lecipie（レシピエ）</title>
+  <link rel="stylesheet" href="/static/chunks/sw2_chunks-2026.css">
+  <link rel="stylesheet" href="/static/chunks/sw3_chunks-fonts.css">
+  <link rel="stylesheet" href="https://use.typekit.net/zbz2cyk.css">
+  <link rel="stylesheet" href="https://use.typekit.net/imj6pcp.css">
+</head>
+<body data-page="404">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/index.html" class="logo" aria-label="Lecipie ホーム">
+        <svg class="logo-icon" aria-label="Lecipie">
+          <use xlink:href="https://raw.githubusercontent.com/Rin699-hub/lecipie-v3.52/refs/heads/main/sw1-logo.png"></use>
+        </svg>
+      </a>
+      <div class="controls">
+        <button type="button" id="notFoundThemeBtn" class="btn-outline">☀️ ライトモードへ</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container not-found-container">
+    <section class="not-found-card">
+      <div class="not-found-code">404</div>
+      <h1 class="not-found-title">ページが見つかりませんでした</h1>
+      <p class="not-found-desc">
+        お探しのレシピやページは移動したか、URLが間違っている可能性があります。
+      </p>
+      <p class="not-found-path">
+        アクセス先: <code id="requestedPathDisplay"></code>
+      </p>
+      <div class="not-found-actions">
+        <a href="/index.html" class="btn-primary not-found-btn">🍳 トップページへ戻る</a>
+        <button type="button" id="goBackBtn" class="btn-outline">前のページに戻る</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      // ロゴの <use xlink:href="...png"> を描画
+      document.querySelectorAll("svg.logo-icon use").forEach((useEl) => {
+        const href = useEl.getAttribute("xlink:href") || useEl.getAttribute("href");
+        if (href && /\.(png|webp|jpe?g|gif)(\?.*)?$/i.test(href)) {
+          const svgEl = useEl.closest("svg");
+          const label = svgEl.getAttribute("aria-label") || "Lecipie";
+          const img = document.createElement("img");
+          img.src = href;
+          img.alt = label;
+          img.className = "logo-icon-img";
+          img.addEventListener("error", () => {
+            const fallback = document.createElement("span");
+            fallback.className = "logo-fallback-text";
+            fallback.textContent = label;
+            img.replaceWith(fallback);
+          });
+          svgEl.replaceWith(img);
+        }
+      });
+
+      // アクセスされたパスを表示
+      const pathEl = document.getElementById("requestedPathDisplay");
+      if (pathEl) {
+        pathEl.textContent = window.location.pathname + window.location.search;
+      }
+
+      // ダーク/ライトモード切替（デフォルトはdark）
+      let mode = "dark";
+      const themeBtn = document.getElementById("notFoundThemeBtn");
+      function applyMode() {
+        document.body.setAttribute("data-theme", mode);
+        if (themeBtn) {
+          themeBtn.textContent = mode === "dark" ? "☀️ ライトモードへ" : "🌙 ダークモードへ";
+        }
+      }
+      applyMode();
+
+      themeBtn?.addEventListener("click", () => {
+        mode = mode === "dark" ? "light" : "dark";
+        applyMode();
+      });
+
+      // 戻るボタン
+      document.getElementById("goBackBtn")?.addEventListener("click", () => {
+        if (window.history.length > 1) {
+          window.history.back();
+        } else {
+          window.location.href = "/index.html";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
