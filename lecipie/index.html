@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lecipie（レシピエ） - みんなのレシピ一覧</title>
+  <link rel="stylesheet" href="./static/chunks/sw2_chunks-2026.css">
+  <link rel="stylesheet" href="./static/chunks/sw3_chunks-fonts.css">
+  <link rel="stylesheet" href="https://use.typekit.net/zbz2cyk.css">
+  <link rel="stylesheet" href="https://use.typekit.net/imj6pcp.css">
+</head>
+<body data-page="index">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="./index.html" class="logo" aria-label="Lecipie ホーム">
+        <svg class="logo-icon" aria-label="Lecipie">
+          <use xlink:href="https://raw.githubusercontent.com/Rin699-hub/lecipie-v3.52/refs/heads/main/sw1-logo.png"></use>
+        </svg>
+      </a>
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="レシピ名・タグ・投稿者で検索...">
+      </div>
+      <div class="controls">
+        <span id="currentUserBadge" class="user-badge">未登録（ゲスト）</span>
+        <button type="button" id="openAuthModalBtn" class="btn-outline">ユーザー登録 / ログイン</button>
+        <button type="button" id="logoutBtn" class="btn-outline" hidden>ログアウト</button>
+        <button type="button" id="openDeleteAccountBtn" class="btn-danger-outline" hidden>アカウント削除</button>
+        <button type="button" id="exportDatBtn" class="btn-outline" title="レシピを.datファイルに書き出し">.dat 書き出し</button>
+        <button type="button" id="importDatBtn" class="btn-outline" title=".datファイルからレシピを読み込み">.dat 読み込み</button>
+        <input type="file" id="importDatInput" accept=".dat,application/octet-stream" hidden>
+        <button type="button" id="openPostModalBtn" class="btn-primary">＋ レシピを投稿</button>
+        <button type="button" id="themeToggle" class="btn-outline">☀️ ライトモードへ</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="category-bar" aria-label="カテゴリ">
+      <button type="button" class="cat-btn active" data-cat="ALL">すべて</button>
+      <button type="button" class="cat-btn" data-cat="LIKED">❤️ いいね済み</button>
+      <button type="button" class="cat-btn" data-cat="餅">餅</button>
+      <button type="button" class="cat-btn" data-cat="スイーツ">スイーツ</button>
+      <button type="button" class="cat-btn" data-cat="時短">時短</button>
+      <button type="button" class="cat-btn" data-cat="和食">和食</button>
+    </nav>
+
+    <div id="recipeGrid" class="recipe-grid"></div>
+  </main>
+
+  <!-- ユーザー登録 / ログインモーダル -->
+  <div id="authModal" class="modal-backdrop" hidden>
+    <div class="modal-dialog auth-dialog" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+      <div class="modal-header">
+        <h2 id="authModalTitle">ユーザー登録</h2>
+        <button type="button" id="closeAuthModalBtn" class="modal-close" aria-label="閉じる">✕</button>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" id="tabRegister" class="auth-tab active" role="tab">新規登録</button>
+        <button type="button" id="tabLogin" class="auth-tab" role="tab">ログイン</button>
+      </div>
+
+      <p id="authNotice" class="auth-notice" hidden></p>
+
+      <form id="registerForm" class="modal-form">
+        <h1>新規登録</h1>
+        <div class="form-group">
+          <label for="regUsername">username（ログインID・重複不可） *</label>
+          <input type="text" id="regUsername" required placeholder="例: aomori_user">
+        </div>
+        <div class="form-group">
+          <label for="regPassword">パスワード *</label>
+          <input type="password" id="regPassword" required placeholder="パスワードを入力">
+        </div>
+        <div class="form-group">
+          <label for="regNickname">ニックネーム（投稿者名・重複不可） *</label>
+          <input type="text" id="regNickname" required placeholder="例: aomori.ch">
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn-primary">登録してはじめる</button>
+        </div>
+      </form>
+
+      <form id="loginForm" class="modal-form" hidden>
+        <h1>ログイン</h1>
+        <div class="form-group">
+          <label for="loginUsername">username *</label>
+          <input type="text" id="loginUsername" required placeholder="登録済みのusernameを入力">
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">パスワード *</label>
+          <input type="password" id="loginPassword" required placeholder="パスワードを入力">
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn-primary">ログイン</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- アカウント削除モーダル -->
+  <div id="deleteAccountModal" class="modal-backdrop" hidden>
+    <div class="modal-dialog auth-dialog" role="dialog" aria-modal="true" aria-labelledby="deleteAccountTitle">
+      <div class="modal-header">
+        <h2 id="deleteAccountTitle">アカウントの削除</h2>
+        <button type="button" id="closeDeleteModalBtn" class="modal-close" aria-label="閉じる">✕</button>
+      </div>
+
+      <form id="deleteAccountForm" class="modal-form">
+        <p class="danger-warning-text">
+          <strong>警告：</strong>この操作は取り消せません。アカウントを削除するとログインできなくなり、いいね履歴も削除されます。
+        </p>
+
+        <div class="form-group checkbox-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="deleteUserRecipesCheck">
+            <span>自分が投稿したレシピも一緒に削除する</span>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label for="deleteConfirmInput">
+            実行するには「<code>私のアカウントを削除します。</code>」と正確に入力してください *
+          </label>
+          <input
+            type="text"
+            id="deleteConfirmInput"
+            autocomplete="off"
+            placeholder="私のアカウントを削除します。"
+            required
+          >
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelDeleteModalBtn" class="btn-outline">キャンセル</button>
+          <button type="submit" id="confirmDeleteAccountBtn" class="btn-danger" disabled>完全に削除する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- レシピ投稿モーダル -->
+  <div id="postModal" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="postModalTitle">
+      <div class="modal-header">
+        <h2 id="postModalTitle">新しいレシピを投稿</h2>
+        <button type="button" id="closePostModalBtn" class="modal-close" aria-label="閉じる">✕</button>
+      </div>
+
+      <form id="recipePostForm" class="modal-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="postTitle">レシピ名 *</label>
+            <input type="text" id="postTitle" required placeholder="例: チョコレートアイス餅">
+          </div>
+          <div class="form-group">
+            <label for="postCreator">投稿者名（ニックネーム）</label>
+            <input type="text" id="postCreator" readonly>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="postCategory">カテゴリ *</label>
+            <select id="postCategory" required>
+              <option value="餅">餅</option>
+              <option value="スイーツ">スイーツ</option>
+              <option value="時短">時短</option>
+              <option value="和食">和食</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="postTime">調理時間</label>
+            <input type="text" id="postTime" placeholder="例: 15分">
+          </div>
+          <div class="form-group">
+            <label for="postServings">分量</label>
+            <input type="text" id="postServings" placeholder="例: 2人分">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="postTags">ハッシュタグ</label>
+          <input type="text" id="postTags" placeholder="例: #choco#mochi または #choco #mochi">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="postYoutubeUrl">YouTube動画URL（任意）</label>
+            <input type="text" id="postYoutubeUrl" placeholder="例: https://www.youtube.com/watch?v=bMhDJ0S0OBA">
+          </div>
+          <div class="form-group">
+            <label for="postTiktokUrl">TikTok動画URL（任意）</label>
+            <input type="text" id="postTiktokUrl" placeholder="例: https://www.tiktok.com/@risnpei/video/7720192869100948756">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="postDesc">ひとこと説明 *</label>
+          <textarea id="postDesc" rows="3" required placeholder="レシピの特徴やおすすめポイントを入力"></textarea>
+        </div>
+
+        <div class="form-group">
+          <div class="dynamic-header">
+            <label>材料 *</label>
+            <button type="button" id="addIngredientBtn" class="btn-small">＋ 材料を追加</button>
+          </div>
+          <div id="ingredientInputs" class="dynamic-list">
+            <div class="dynamic-row">
+              <input type="text" class="ing-name" required placeholder="材料名（例: 切り餅）">
+              <input type="text" class="ing-amount" required placeholder="分量（例: 2個）">
+              <button type="button" class="btn-icon remove-row-btn" title="削除">🗑</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="dynamic-header">
+            <label>作り方 *</label>
+            <button type="button" id="addStepBtn" class="btn-small">＋ 手順を追加</button>
+          </div>
+          <div id="stepInputs" class="dynamic-list">
+            <div class="dynamic-row">
+              <input type="text" class="step-text" required placeholder="手順1を入力">
+              <button type="button" class="btn-icon remove-row-btn" title="削除">🗑</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelPostBtn" class="btn-outline">キャンセル</button>
+          <button type="submit" class="btn-primary">Cloudflare D1に保存して投稿</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./static/chunks/ss2_chunks-2026.js"></script>
+</body>
+</html>
